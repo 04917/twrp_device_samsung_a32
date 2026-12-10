@@ -52,7 +52,7 @@ vendor_free_size_check() {
 disable_fbe() {
   local md5
   local i
-  fstab_files=`grep -lr 'fileencryption' vendor/etc`
+  fstab_files=`grep -lr 'fileencryption' /vendor/etc`
 
   #
   # Exynos devices = fstab.exynos*.
@@ -74,7 +74,7 @@ disable_fbe() {
 disable_fde() {
   local md5
   local i
-  fstab_files=`grep -lr 'forceencrypt' vendor/etc`
+  fstab_files=`grep -lr 'forceencrypt' /vendor/etc`
 
   #
   # Exynos devices = fstab.exynos*.

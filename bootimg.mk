@@ -13,6 +13,11 @@ $(INSTALLED_RECOVERYIMAGE_TARGET): $(MKBOOTIMG) $(recovery_ramdisk) $(recovery_k
 	$(hide) $(MKBOOTIMG) $(INTERNAL_RECOVERYIMAGE_ARGS) $(INTERNAL_MKBOOTIMG_VERSION_ARGS) $(BOARD_MKBOOTIMG_ARGS) --output $@
 	@echo "----- Lying about SEAndroid state to Samsung bootloader ------"
 	$(hide) echo -n "SEANDROIDENFORCE" >> $@
+	$(hide) size=$$(stat -c%s $@); max=$(BOARD_RECOVERYIMAGE_PARTITION_SIZE); \
+		if [ "$$size" -gt "$$max" ]; then \
+			echo "ERROR: $@ ($$size bytes) exceeds BOARD_RECOVERYIMAGE_PARTITION_SIZE ($$max bytes)!" >&2; \
+			exit 1; \
+		fi
 	@echo "Made recovery image: $@"
 	$(hide) tar -C $(PRODUCT_OUT) -c recovery.img > $(FLASH_IMAGE_TARGET)
 	@echo "Made flashable $(FLASH_IMAGE_TARGET): $@"
