@@ -60,6 +60,9 @@ TARGET_BOARD_PLATFORM_GPU := mali-g52
 
 # Kernel
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/Image.gz
+# Self-decompressing ARM64 kernel wrapper algorithm: xz | zstd | none
+# Replaces gzip with XZ (~3.37 MiB smaller) or Zstd (~2.09 MiB smaller) in bootimg.mk
+TW_ZBOOT_KERNEL_ALGO ?= xz
 TARGET_PREBUILT_DTB := $(DEVICE_PATH)/prebuilt/dtb
 BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilt/dtbo.img
 #BOARD_INCLUDE_DTB_IN_BOOTIMG := true
