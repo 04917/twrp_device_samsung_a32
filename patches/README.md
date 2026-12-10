@@ -134,3 +134,26 @@ Adds `status_indent_left` (`52`) and `status_indent_right` (`1028`) in
 `gui/theme/portrait_hdpi/ui.xml` and shifts `status_clock_x` to `335` so the
 CPU temperature and battery indicators stay clear of the Galaxy A32's rounded
 top display corners while maintaining balanced spacing around the camera notch.
+
+## 0009 - theme: keep only English language resources
+
+Patches `gui/libguitwrp_defaults.go` to clean `twres/languages/` and copy only
+`gui/theme/common/languages/en.xml` (skipping all other languages and
+`extra-languages/`), keeping TWRP English-only and saving ramdisk space.
+
+## 0010 - theme: Material Design 3 Dark theme (`portrait_hdpi`)
+
+Updates `gui/theme/portrait_hdpi/ui.xml`, `splash.xml`, and the `portrait_hdpi`
+UI PNG assets to a Material Design 3 Dark tonal theme:
+
+* Tonal surfaces: `surface` (`#111318`), `surfaceContainerLow` (`#191C20`),
+  `surfaceContainer` (`#1D2024` for top bar, tabs, navbar),
+  `surfaceContainerHigh` (`#282A2F` for buttons/cards),
+  `surfaceContainerHighest` (`#33353A`), `outlineVariant` (`#44474E`).
+* Accessible M3 accents & foregrounds: `primary` (`#AAC7FF`), `onPrimary`
+  (`#0A305F`), `primaryContainer` (`#284777`), `onPrimaryContainer` (`#D6E3FF`),
+  `onSurface` (`#E2E2E9`), `onSurfaceVariant` (`#C4C6D0`), `error` (`#FFB4AB`).
+* 4x supersampled M3 rounded tiles (`56px` radius), full-pill buttons/chips,
+  rounded checkboxes, radios, slider handle, swipe-to-confirm pill with nested
+  optical radius, sleek pill linear progress bar + 12-frame indeterminate
+  animation, tonal squircle FAB, and recolored WCAG-accessible icons/logos.

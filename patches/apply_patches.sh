@@ -10,7 +10,8 @@
 #   device/samsung/a32/patches/apply_patches.sh [twrp-source-root]
 #
 # The source root defaults to the tree this device tree lives in. The script is
-# safe to run more than once: patches that are already applied are skipped.
+# safe to run more than once: patches that are already applied are skipped
+# (including stacked patches that modify overlapping lines in the same file).
 
 set -u
 
@@ -24,13 +25,46 @@ if [ ! -d "$SRC_DIR/.git" ]; then
 	exit 1
 fi
 
-ret=0
-applied=0
+patches=()
 for patch in "$SCRIPT_DIR"/*.patch; do
 	[ -e "$patch" ] || continue
+	patches+=("$patch")
+done
+
+# Detect already-applied patches by reverse-peeling them in reverse order on a
+# temporary copy of the touched files so stacked patches on the same file work.
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT
+git -C "$tmp_dir" init -q
+
+while IFS= read -r relpath; do
+	[ -n "$relpath" ] || continue
+	if [ -e "$SRC_DIR/$relpath" ]; then
+		mkdir -p "$tmp_dir/$(dirname "$relpath")"
+		cp -a "$SRC_DIR/$relpath" "$tmp_dir/$relpath"
+	fi
+done < <(
+	for patch in "${patches[@]}"; do
+		sed -n 's|^diff --git a/\(.*\) b/.*|\1|p' "$patch"
+	done | sort -u
+)
+
+declare -a already_applied
+for ((i = ${#patches[@]} - 1; i >= 0; i--)); do
+	if git -C "$tmp_dir" apply --reverse "${patches[$i]}" >/dev/null 2>&1; then
+		already_applied[$i]=1
+	else
+		already_applied[$i]=0
+	fi
+done
+
+ret=0
+applied=0
+for ((i = 0; i < ${#patches[@]}; i++)); do
+	patch="${patches[$i]}"
 	name="$(basename "$patch")"
 
-	if git -C "$SRC_DIR" apply --check --reverse "$patch" >/dev/null 2>&1; then
+	if [ "${already_applied[$i]}" -eq 1 ]; then
 		echo " - $name: already applied, skipping."
 		continue
 	fi

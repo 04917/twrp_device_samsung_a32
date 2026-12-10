@@ -1,0 +1,28 @@
+diff --git a/gui/libguitwrp_defaults.go b/gui/libguitwrp_defaults.go
+index b1e114e..5b05a8a 100644
+--- a/gui/libguitwrp_defaults.go
++++ b/gui/libguitwrp_defaults.go
+@@ -65,6 +65,11 @@ func copyThemeResources(ctx android.BaseContext, dirs []string, files []string)
+ 		fileDest := twRes + path.Base(file)
+ 		copyFile(fileToCopy, fileDest)
+ 	}
++	// Keep only English language resources.
++	langDir := twRes + "languages/"
++	os.RemoveAll(langDir)
++	os.MkdirAll(langDir, os.ModePerm)
++	copyFile(recoveryDir+"gui/theme/common/languages/en.xml", langDir+"en.xml")
+ 	data, err := ioutil.ReadFile(recoveryDir + "variables.h")
+ 	if err != nil {
+ 		fmt.Println(err)
+@@ -237,11 +242,6 @@ func copyTheme(ctx android.BaseContext) bool {
+ 	var customThemeLoc string
+ 	localPath := ctx.ModuleDir()
+ 	directories = append(directories, "gui/theme/common/fonts/")
+-	directories = append(directories, "gui/theme/common/languages/")
+-	if getMakeVars(ctx, "TW_EXTRA_LANGUAGES") == "true" {
+-		directories = append(directories, "gui/theme/extra-languages/fonts/")
+-		directories = append(directories, "gui/theme/extra-languages/languages/")
+-	}
+ 	var theme = determineTheme(ctx)
+ 	directories = append(directories, "gui/theme/"+theme)
+ 	themeXML := fmt.Sprintf("gui/theme/common/%s.xml", strings.Split(theme, "_")[0])
