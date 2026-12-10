@@ -1,7 +1,4 @@
-source $CONFIG
-cd ~
-cd $SYNC_PATH
-
-cd out/target/product/${DEVICE}
-curl -sL $OUTFILE https://git.io/file-transfer | sh
+source "$CONFIG"
+cd "$SYNC_PATH/out/target/product/${DEVICE}" || exit 1
+curl -sL https://raw.githubusercontent.com/Mikubill/transfer/master/install.sh | sh
 ./transfer wet recovery.tar

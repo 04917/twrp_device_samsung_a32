@@ -3,7 +3,7 @@
 # Device
 export TWRP_MANIFEST="https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git"
 export TWRP_BRANCH="twrp-12.1"
-export DT_LINK="https://github.com/almondnguyen/twrp_device_samsung_a32 -b twrp-12.1"
+export DT_LINK="https://github.com/dotarma/twrp_device_samsung_a32 -b twrp-12.1"
 
 export DEVICE="a32"
 export OEM="samsung"

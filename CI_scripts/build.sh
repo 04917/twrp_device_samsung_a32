@@ -3,8 +3,8 @@
 # Source Configs
 source $CONFIG
 
-# Change to the Source Directry
-cd /root/work
+# Change to the Source Directory
+cd "$SYNC_PATH"
 
 # Apply the device patches to the TWRP sources
 # (repo sync resets bootable/recovery, so they live in the device tree)
@@ -38,7 +38,7 @@ lunch twrp_${DEVICE}-eng || { echo "ERROR: Failed to lunch the target!" && exit 
 # Build the Code
 if [ -z "$J_VAL" ]; then
     mka -j$(nproc --all) $TARGET || { echo "ERROR: Failed to Build TWRP!" && exit 1; }
-elif [ "$J_VAL"="0" ]; then
+elif [ "$J_VAL" = "0" ]; then
     mka $TARGET || { echo "ERROR: Failed to Build TWRP!" && exit 1; }
 else
     mka -j${J_VAL} $TARGET || { echo "ERROR: Failed to Build TWRP!" && exit 1; }
