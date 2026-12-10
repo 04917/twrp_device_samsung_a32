@@ -79,7 +79,8 @@ stay clean) and prints the line with the requested colour.
 * Supported: `0` reset, `1`/`22` bold (bright variant), `30-37`, `39`, `90-97`.
   Background codes (`40-47`, `49`, `100-107`) and `38;5;N` / `38;2;r;g;b` are
   ignored: the console colours whole lines.
-* One colour per line (the last SGR in the line wins).
+* One colour per line (the last foreground colour applied to visible text wins;
+  trailing resets such as `\x1b[0m` at the end of a line do not clear it).
 
 `twrp.cpp` sets `twrp.console_ansi=1` at boot so update scripts can detect the
 feature and stay compatible with TWRP builds that do not have this patch:
@@ -105,18 +106,31 @@ literal `[94m`.
   off (same path as `/sys/class/graphics/fb0/blank=4`, verified on the device).
   A touch or another press of the power button restores it.
 
-## Note: TW_INCLUDE_LIBRESETPROP is intentionally NOT enabled`TW_INCLUDE_LIBRESETPROP` links Magisk's `libresetprop` into the `recovery`
-binary. It must not be used on this device:
+## 0006 - Android.mk: install `libresetprop.recovery` into the recovery ramdisk
 
-* As a shared library the `.so` is never installed into the recovery ramdisk, so
-  `recovery` dies at boot with `CANNOT LINK EXECUTABLE ... libresetprop.so not
-  found` (screen stays on the Samsung logo).
-* Linking it statically (plus `libmagisksystemproperties`, `libmagiskutils`,
-  `libnanopb`) makes the process crash later with
-  `Fatal signal 11 (SIGSEGV), code 2 (SEGV_ACCERR)` right after an
-  `Update_System_Details()`: Magisk's resetprop remaps/frees the system property
-  area (`MapSerialPropertyArea`, `FreeAndUnmap`) while libc keeps its cached
-  `__system_property_area__` pointer, so the next `property_get` faults.
+`TW_INCLUDE_LIBRESETPROP := true` links `recovery` dynamically against
+`libresetprop.so` (compiled for `arm64` from `external/magisk-prebuilt/resetprop`),
+but `bootable/recovery/Android.mk` added `libresetprop` (the system variant) to
+`TWRP_REQUIRED_MODULES` instead of `libresetprop.recovery`, and
+`prebuilt/Android.mk` never copied `libresetprop.so` into the recovery ramdisk.
+As a result, `recovery` failed at boot with `CANNOT LINK EXECUTABLE ...
+libresetprop.so not found`.
 
-The supported way to touch properties from TWRP is the separate process, i.e.
-`TW_INCLUDE_RESETPROP` (the `resetprop` binary) instead of the library.
+Switching `TWRP_REQUIRED_MODULES` to `libresetprop.recovery` (and also listing
+`libresetprop.recovery` in `device.mk`) installs the natively built `arm64`
+`libresetprop.so` directly to `recovery/root/system/lib64/libresetprop.so`.
+Do **not** link `libresetprop` statically into `recovery`: static linking puts
+Magisk's `__system_property_area__` in the main executable ahead of `libc.so`,
+causing `SIGSEGV (SEGV_ACCERR)` after `Update_System_Details()`.
+
+## 0007 - data: disable "Install TWRP App?" prompt by default
+
+Sets `tw_app_prompt` and `tw_app_install_system` defaults to `0` so TWRP does
+not show the TWRP App installation prompt on reboot after formatting `/data`.
+
+## 0008 - theme: status bar rounded-corner margins
+
+Adds `status_indent_left` (`52`) and `status_indent_right` (`1028`) in
+`gui/theme/portrait_hdpi/ui.xml` and shifts `status_clock_x` to `335` so the
+CPU temperature and battery indicators stay clear of the Galaxy A32's rounded
+top display corners while maintaining balanced spacing around the camera notch.

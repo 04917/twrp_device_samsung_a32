@@ -1,0 +1,13 @@
+diff --git a/Android.mk b/Android.mk
+index 9e0c1b20..3a7d4f11 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -542,7 +542,7 @@ endif
+ 
+ ifeq ($(TW_INCLUDE_LIBRESETPROP), true)
+ TWRP_REQUIRED_MODULES += \
+-    libresetprop
++    libresetprop.recovery
+ endif
+ 
+ TWRP_REQUIRED_MODULES += \

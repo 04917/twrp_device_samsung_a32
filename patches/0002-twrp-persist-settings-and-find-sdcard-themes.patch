@@ -18,7 +18,7 @@ index 00785242..4d558ff6 100644
  
  #ifndef TW_NO_SCREEN_TIMEOUT
  	blankTimer.setTime(mPersist.GetIntValue("tw_screen_timeout_secs"));
-@@ -278,21 +280,63 @@ int DataManager::Flush()
+@@ -278,21 +280,66 @@ int DataManager::Flush()
  	return SaveValues();
  }
  
@@ -47,7 +47,10 @@ index 00785242..4d558ff6 100644
 +
 +	last_flush = now;
 +	mPersistDirty = false;
-+	return SaveValues();
++	int ret = SaveValues();
++	if (ret != 0)
++		mPersistDirty = true;
++	return ret;
 +#else
 +	return 0;
 +#endif
@@ -84,7 +87,7 @@ index 00785242..4d558ff6 100644
  	tw_set_default_metadata(mBackingFile.c_str());
  	LOGINFO("Saved settings file values to '%s'\n", mBackingFile.c_str());
  #endif // ifdef TW_OEM_BUILD
-@@ -418,11 +462,18 @@ int DataManager::SetValue(const string& varName, const string& value, const int
+@@ -418,11 +465,18 @@ int DataManager::SetValue(const string& varName, const string& value, const int
  	}
  
  	if (persist) {
@@ -105,7 +108,7 @@ index 00785242..4d558ff6 100644
  		} else {
  			mData.SetValue(varName, value);
  		}
-@@ -1143,7 +1194,13 @@ string DataManager::GetCurrentStoragePath(void)
+@@ -1143,7 +1197,13 @@ string DataManager::GetCurrentStoragePath(void)
  
  string DataManager::GetSettingsStoragePath(void)
  {

@@ -1,24 +1,28 @@
 diff --git a/twrpinstall/twinstall.cpp b/twrpinstall/twinstall.cpp
-index 6abccea7..295bbad1 100755
+index 6abccea7..4e9a1c30 100755
 --- a/twrpinstall/twinstall.cpp
 +++ b/twrpinstall/twinstall.cpp
-@@ -32,6 +32,8 @@
+@@ -32,6 +32,10 @@
  
  #include <string.h>
  #include <stdio.h>
++#include <ctype.h>
++#include <stdlib.h>
 +#include <string>
 +#include <vector>
  #include <cutils/properties.h>
  
  #include <android-base/unique_fd.h>
-@@ -153,6 +155,89 @@ static int Prepare_Update_Binary(ZipArchiveHandle Zip) {
+@@ -153,6 +157,112 @@ static int Prepare_Update_Binary(ZipArchiveHandle Zip) {
  }
  
  
 +// ANSI SGR (ESC[..m) support for the installer console, so update scripts can
 +// colourize their ui_print() lines. The console colourizes whole lines, so the
-+// last foreground color of the line wins. The names returned here are theme
-+// variables (see gui/theme/<theme>/ui.xml), resolved by ConvertStrToColor().
++// last foreground color applied to visible text wins (trailing resets like
++// ESC[0m at the end of a line do not clear the line's color). The names
++// returned here are theme variables (see gui/theme/<theme>/ui.xml), resolved
++// by ConvertStrToColor().
 +static const char* ansi_color_names[2][8] = {
 +	{ "ansi_black", "ansi_red", "ansi_green", "ansi_yellow",
 +	  "ansi_blue", "ansi_magenta", "ansi_cyan", "ansi_white" },
@@ -32,13 +36,21 @@ index 6abccea7..295bbad1 100755
 +	return ansi_color_names[bright ? 1 : 0][base];
 +}
 +
-+// Removes every ANSI SGR sequence from 'text' and returns the name of the color
-+// they ask for, or an empty string to keep the default console color.
-+static std::string ansi_strip_sgr(std::string& text) {
-+	int base = -1;
-+	bool bold = false, bright = false;
++static bool ansi_has_visible(const std::string& text, size_t from, size_t to) {
++	for (size_t i = from; i < to; ++i) {
++		if (!isspace((unsigned char)text[i]))
++			return true;
++	}
++	return false;
++}
 +
-+	size_t pos = 0;
++// Removes every ANSI SGR sequence from 'text' and returns the name of the color
++// applied to visible text, or an empty string to keep the default console color.
++static std::string ansi_strip_sgr(std::string& text) {
++	int base = -1, chosen_base = -1;
++	bool bold = false, explicit_bright = false, chosen_bright = false;
++
++	size_t pos = 0, span_start = 0;
 +	while ((pos = text.find('\x1b', pos)) != std::string::npos) {
 +		if (pos + 1 >= text.size() || text[pos + 1] != '[') {
 +			++pos;
@@ -51,6 +63,11 @@ index 6abccea7..295bbad1 100755
 +			// Not an SGR sequence; leave it alone like before.
 +			++pos;
 +			continue;
++		}
++
++		if (base >= 0 && ansi_has_visible(text, span_start, pos)) {
++			chosen_base = base;
++			chosen_bright = explicit_bright || bold;
 +		}
 +
 +		std::string params = text.substr(pos + 2, end - pos - 2);
@@ -70,18 +87,20 @@ index 6abccea7..295bbad1 100755
 +			if (n == 0) {
 +				base = -1;
 +				bold = false;
++				explicit_bright = false;
 +			} else if (n == 1) {
 +				bold = true;
 +			} else if (n == 22) {
 +				bold = false;
 +			} else if (n == 39) {
 +				base = -1;
++				explicit_bright = false;
 +			} else if (n >= 30 && n <= 37) {
 +				base = n - 30;
-+				bright = bold;
++				explicit_bright = false;
 +			} else if (n >= 90 && n <= 97) {
 +				base = n - 90;
-+				bright = true;
++				explicit_bright = true;
 +			} else if (n == 38 || n == 48) {
 +				// Extended colour (38;5;N or 38;2;R;G;B): the console only has
 +				// named colours, so just skip its parameters.
@@ -93,15 +112,21 @@ index 6abccea7..295bbad1 100755
 +		}
 +
 +		text.erase(pos, end - pos + 1);
++		span_start = pos;
 +	}
 +
-+	return ansi_color_name(base, bright);
++	if (base >= 0 && ansi_has_visible(text, span_start, text.size())) {
++		chosen_base = base;
++		chosen_bright = explicit_bright || bold;
++	}
++
++	return ansi_color_name(chosen_base, chosen_bright);
 +}
 +
  static int Run_Update_Binary(const char *path, int* wipe_cache, zip_type ztype) {
  	int ret_val, pipe_fd[2], status, zip_verify;
  	char buffer[1024];
-@@ -215,7 +300,12 @@ static int Run_Update_Binary(const char *path, int* wipe_cache, zip_type ztype)
+@@ -215,7 +325,12 @@ static int Run_Update_Binary(const char *path, int* wipe_cache, zip_type ztype)
  		} else if (strcmp(command, "ui_print") == 0) {
  			char* display_value = strtok(NULL, "\n");
  			if (display_value) {
